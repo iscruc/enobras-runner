@@ -85,7 +85,13 @@ jobs:
       - name: Put new and changed images on the media host (D82; before publish, so no page names a missing image)
         if: env.CF_TOKEN != ''
         env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" }
-        run: scripts/ci/quiet.sh media node site/scripts/upload-media.mjs site/dist-media
+        run: |
+          # The site code may land after this step: with no upload script or no media folder there is nothing to put yet.
+          if [ -f site/scripts/upload-media.mjs ] && [ -d site/dist-media ]; then
+            scripts/ci/quiet.sh media node site/scripts/upload-media.mjs site/dist-media
+          else
+            echo "ok: media (this site build has no media folder, nothing to put)"
+          fi
       - name: Publish to Cloudflare Pages
         if: env.CF_TOKEN != ''
         env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" }
