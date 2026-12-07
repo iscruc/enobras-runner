@@ -1,6 +1,6 @@
 # D82: proves the deploy token can read and write the R2 bucket of the media host, without building or publishing anything.
 # Runs only on a push to the hosting branch: no checkout of the private repository, no build, no publish (run.yml and watch.yml
-# have no push trigger). With the permission missing, the first step ends red with wrangler's "Authentication error [code: 10000]".
+# have no push trigger). With the permission missing, the first step ends red with wrangler's "403: Forbidden" (seen on 7 Dec, run 47884197063).
 name: Media token check
 on:
   push: { branches: [hosting] }
