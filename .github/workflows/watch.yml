@@ -71,6 +71,24 @@ jobs:
           fi
           [ "$fail" -eq 0 ] && echo "ok: tokens"
           exit "$fail"
+      - name: Media host answers and the bucket stays inside the free allowance (D82)
+        if: always()
+        env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" }
+        run: |
+          fail=0
+          curl -fsSI https://media.enobras.app/og/default.png | head -1 | grep -q " 200" \
+            || { echo "::error::https://media.enobras.app/og/default.png does not answer 200: share images and locator pictures are down"; fail=1; }
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            size="$(npx --yes wrangler@3 r2 bucket info enobras-media 2>/dev/null | awk '/bucket_size/{print $2, $3}')"
+            echo "enobras-media: ${size:-unknown}"
+            case "$size" in
+              "") echo "::error::cannot read the size of the R2 bucket enobras-media (token permission?)"; fail=1 ;;
+              *GB|*TB) awk -v s="$size" 'BEGIN{split(s,a," "); exit !((a[2]=="TB") || a[1] > 5)}' \
+                         && { echo "::error::R2 bucket enobras-media holds $size: over 5 GB of the 10 GB free each month"; fail=1; } ;;
+            esac
+          fi
+          [ "$fail" -eq 0 ] && echo "ok: media host"
+          exit "$fail"
       - name: Keep the schedules on (a commit here when the last one is over 25 days old)
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }

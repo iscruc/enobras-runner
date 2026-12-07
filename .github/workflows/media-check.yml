@@ -1,0 +1,21 @@
+# D82: proves the deploy token can read and write the R2 bucket of the media host, without building or publishing anything.
+# Runs on a push to the hosting branch (before run.yml with the media step reaches main) and on demand.
+name: Media token check
+on:
+  push: { branches: [hosting] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" }
+    steps:
+      - name: Read the manifest (read access)
+        run: npx --yes wrangler@3 r2 object get enobras-media/_manifest.json --pipe > manifest.json && echo "ok: read, $(wc -c < manifest.json) bytes"
+      - name: Put an object the bucket already holds, same bytes, and read it back (write access, changes nothing)
+        run: |
+          curl -fsS -o default.png https://media.enobras.app/og/default.png
+          npx --yes wrangler@3 r2 object put enobras-media/og/default.png --file default.png --content-type image/png --cache-control "public, max-age=3600"
+          npx --yes wrangler@3 r2 object get enobras-media/og/default.png --pipe > back.png
+          cmp default.png back.png && echo "ok: write"
