@@ -12,7 +12,9 @@ jobs:
     env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" }
     steps:
       - name: Read an object through the API (read access)
-        run: npx --yes wrangler@3 r2 object get enobras-media/og/default.png --pipe > api.png && echo "ok: read, $(wc -c < api.png) bytes"
+        run: |
+          npx --yes wrangler@3 r2 object get enobras-media/og/default.png --pipe > api.png
+          echo "ok: read, $(wc -c < api.png) bytes"
       - name: Put an object the bucket already holds, same bytes, and read it back (write access, changes nothing)
         run: |
           curl -fsS -o default.png https://media.enobras.app/og/default.png
